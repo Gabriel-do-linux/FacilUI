@@ -81,6 +81,11 @@ Exemplos completos em `exemplos/` (formulário, configurações, lista,
 menu de jogo, painel de empresa, loja, player), instalados em
 `/usr/share/facil/`.
 
+## Criticas
+ - Aceitamos criticas construtivas pra melhorar a experiencia
+ - Tamebem e importante manter o respeito sem usar xingamentos
+ - E alias criticas e pedidos ajudam agente a saber no que melhorar
+ass: Gabriel
 ## Limites honestos
 
 - Uma janela por programa; imagens PNG; fonte Sans do sistema.
