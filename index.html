@@ -160,10 +160,13 @@ Button("Jogar", 40, 100, 220, 60, "botao.png");  /* fundo de imagem */</pre>
 <p>Onde ela procura a imagem: primeiro no caminho que você passou
 (pasta atual se for só o nome), depois na pasta do programa e em
 <code>/usr/share/facil</code> — por isso <code>"icone.png"</code> dos
-exemplos acha sozinho. Caminho completo funciona, e
+exemplos acha sozinho (e o <code>icone.png</code> dos exemplos é o
+logo real da FacilUI). Caminho completo funciona, pasta com barra
+também (<code>"imagens/logo.png"</code>), e
 <code>"~/icone.png"</code> e <code>"$HOME/icone.png"</code> também:
 a biblioteca expande. Se não achar, ela avisa uma vez no terminal
-qual caminho tentou, em vez de sumir em silêncio.</p>
+qual caminho tentou, em vez de sumir em silêncio. Formatos:
+PNG, JPG, WebP, BMP e GIF — a imagem mostrada é a real do arquivo.</p>
 
 <h2 id="janela">Janela</h2>
 
@@ -231,7 +234,7 @@ Direto no <code>if</code>, sem callback.</p>
 <pre>Widget("Vendas de hoje", 40, 100, 300, 160, "0x1e293b");
 Widget("foto.png", 40, 300, 300, 200, "0x000000");</pre>
 <p>O conteúdo pode ser texto (quebra em linhas sozinho) ou uma imagem
-PNG — ela identifica sozinha, igual ao fundo.</p>
+imagem — ela identifica sozinha, igual ao fundo.</p>
 
 <h3>Tooltip — dica ao passar o mouse</h3>
 <pre>Button("Salvar", 40, 100, 200, 56, "0x2563eb");
@@ -414,7 +417,7 @@ Compile qualquer um com <code>facilcc exemplo.c -o exemplo</code>.</p>
 <tr><td><code>Button(label, x, y, width, height, color_or_image)</code></td>
     <td>Botão; retorna 1 no clique, 0 senão</td></tr>
 <tr><td><code>Widget(content, x, y, width, height, color_or_image)</code></td>
-    <td>Painel decorativo: texto ou PNG</td></tr>
+    <td>Painel decorativo: texto ou imagem</td></tr>
 <tr><td><code>Tooltip(x, y, width, height, text)</code></td>
     <td>Dica ao passar o mouse na área</td></tr>
 <tr><td><code>TextField(text, max, x, y, width, height, placeholder)</code></td>
@@ -450,7 +453,7 @@ de ninguém.</p>
 <h2 id="limites">Limites</h2>
 <ul>
   <li>Uma janela por programa.</li>
-  <li>Imagens em PNG; fonte Sans do sistema.</li>
+  <li>Imagens PNG/JPG/WebP/BMP/GIF; fonte Sans do sistema.</li>
   <li>Campo de texto edita no fim do texto (sem clicar no meio pra
       posicionar o cursor, por enquanto).</li>
   <li>Sem copiar/colar da área de transferência, sem diálogo de

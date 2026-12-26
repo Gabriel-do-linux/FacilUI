@@ -1,4 +1,4 @@
-# FacilUI 3.0.3
+# FacilUI 3.0.4
 
 Biblioteca C de janela e widgets **sem objetos, sem callbacks e sem
 cadeia de 40 funções**. Você diz o que quer, onde quer (x, y) e com
@@ -21,7 +21,7 @@ vida dos programadores, não pra dificultar.
 ## Instalar
 
 ```sh
-sudo apt install ./facil-ui_3.0.3_amd64.deb
+sudo apt install ./facil-ui_3.0.4_amd64.deb
 facilcc main.c -o programa
 ./programa
 ```
@@ -65,11 +65,13 @@ int main(void)
 ```
 
 Onde o parâmetro é `color_or_image`: `"0xRRGGBB"`/`"#RRGGBB"` é cor,
-`"arquivo.png"` é imagem de fundo — ela identifica sozinha. A imagem
+`"arquivo.png"`, `"foto.jpg"`, `"foto.webp"`, `"foto.bmp"` e
+`"foto.gif"` são imagem de fundo — ela identifica sozinha e mostra
+os pixels reais do arquivo (nada de ícone de play no lugar). A imagem
 é procurada na pasta atual, na pasta do programa e em
 `/usr/share/facil` (o `icone.png` dos exemplos acha sozinho);
-caminho completo, `~/arquivo.png` e `$HOME/arquivo.png` também
-funcionam. Se não achar, avisa uma vez no terminal.
+caminho completo, `~/arquivo.png`, `$HOME/arquivo.png` e pasta com
+barra (`"imagens/logo.png"`, `"./imagens/logo.png"`) também funcionam. Se não achar, avisa uma vez no terminal.
 
 ## O que tem
 
@@ -87,7 +89,7 @@ menu de jogo, painel de empresa, loja, player), instalados em
 
 ## Limites honestos
 
-- Uma janela por programa; imagens PNG; fonte Sans do sistema.
+- Uma janela por programa; imagens PNG/JPG/WebP/BMP/GIF; fonte Sans do sistema.
 - Campo de texto edita no fim do texto, sem cursor clicável no meio.
 - Sem área de transferência, diálogo de arquivo nem som.
 - No Wayland, tecla morta de acento ainda não compõe.
