@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FacilUI — biblioteca C fácil de janela e widgets</title>
+<style>
+  body { font-family: Verdana, Geneva, sans-serif; font-size: 14px;
+         color: #222; background: #fff; margin: 0; line-height: 1.55; }
+  #topo { background: #1f2430; color: #fff; padding: 18px 24px; }
+  #topo h1 { margin: 0; font-size: 28px; }
+  #topo p { margin: 4px 0 0; color: #b8c2d4; }
+  table#layout { border-collapse: collapse; width: 100%; }
+  td#menu { width: 210px; vertical-align: top; background: #f2f4f8;
+            border-right: 1px solid #d5dbe6; padding: 16px 12px; }
+  td#menu a { display: block; color: #1450a0; text-decoration: none;
+              padding: 3px 6px; }
+  td#menu a:hover { background: #dde6f2; }
+  td#menu b { display: block; margin: 14px 6px 4px; color: #555;
+              font-size: 12px; text-transform: uppercase; }
+  td#conteudo { vertical-align: top; padding: 20px 34px 60px; max-width: 820px; }
+  h2 { font-size: 21px; border-bottom: 2px solid #1f2430; padding-bottom: 4px;
+       margin-top: 42px; }
+  h3 { font-size: 16px; margin-top: 28px; color: #1f2430; }
+  code { font-family: "DejaVu Sans Mono", monospace; background: #eef1f6;
+         padding: 1px 5px; }
+  pre { background: #10131a; color: #e8edf5; padding: 14px 16px;
+        overflow-x: auto; font-size: 13px; line-height: 1.5; position: relative; }
+  pre button { position: absolute; top: 6px; right: 6px; font-size: 11px;
+               background: #2a3245; color: #fff; border: 0; padding: 3px 9px;
+               cursor: pointer; }
+  table.ref { border-collapse: collapse; width: 100%; font-size: 13px; }
+  table.ref td, table.ref th { border: 1px solid #ccd3df; padding: 6px 9px;
+                               text-align: left; vertical-align: top; }
+  table.ref th { background: #eef1f6; }
+  img.exemplo { max-width: 100%; border: 1px solid #ccd3df; margin: 8px 0; }
+  .nota { background: #fff8e1; border-left: 4px solid #e6a817; padding: 10px 14px; }
+  #rodape { border-top: 1px solid #d5dbe6; padding: 16px 24px; color: #555;
+            font-size: 13px; }
+  @media (max-width: 720px) { td#menu { display: none; }
+                              td#conteudo { padding: 16px; } }
+</style>
+</head>
+<body>
+
+<div id="topo">
+  <h1>FacilUI</h1>
+  <p>Biblioteca C de janela e widgets. Sem objetos. Sem callbacks.
+     Sem cadeia de 40 funções.</p>
+</div>
+
+<table id="layout"><tr>
+<td id="menu">
+  <b>Começo</b>
+  <a href="#ideia">De onde veio a ideia</a>
+  <a href="#instalar">Instalar</a>
+  <a href="#compilar">Compilar</a>
+  <a href="#primeiro">Primeiro programa</a>
+  <a href="#como">Como funciona</a>
+  <a href="#cor">Cor ou imagem</a>
+  <b>Funções</b>
+  <a href="#janela">Janela</a>
+  <a href="#texto">Texto</a>
+  <a href="#botao">Botão e Widget</a>
+  <a href="#campos">Campos de texto</a>
+  <a href="#escolhas">Escolhas</a>
+  <a href="#numeros">Números</a>
+  <a href="#listas">Listas</a>
+  <a href="#desenho">Desenho</a>
+  <a href="#mouse">Mouse e teclado</a>
+  <b>Mais</b>
+  <a href="#exemplos">Exemplos completos</a>
+  <a href="#referencia">Referência completa</a>
+  <a href="#limites">Limites</a>
+  <a href="#licenca">Licença</a>
+  <a href="#credito">Quem fez</a>
+</td>
+<td id="conteudo">
+
+<h2 id="ideia">De onde veio a ideia</h2>
+<p>O Gabriel cansou de biblioteca de interface em C baseada em objetos,
+onde pra mostrar um botão você precisa criar o objeto, configurar
+quarenta coisas, registrar callback e torcer pra funcionar.</p>
+<p>A FacilUI é o contrário: você diz <b>o que</b> quer, <b>onde</b> quer
+(posição x, y) e <b>com que cor ou imagem</b>. O botão responde direto
+no <code>if</code>. O campo de texto usa a sua variável. A escolha
+devolve o valor novo e você guarda de volta. Nada de objeto, nada de
+callback, nada de cadeia.</p>
+<p>Funciona em <b>X11 e Wayland</b>, escolhendo sozinha pelo ambiente.</p>
+
+<h2 id="instalar">Instalar</h2>
+<p>Um pacote só, já linkado com tudo (X11, Wayland e Cairo):</p>
+<pre>sudo apt install ./facil-ui_3.0.2_amd64.deb</pre>
+<p>Isso instala a biblioteca, o cabeçalho <code>facil.h</code>, o comando
+<code>facilcc</code>, os exemplos em <code>/usr/share/facil/</code> e esta
+documentação em <code>/usr/share/doc/facil/docs/</code>.</p>
+
+<h2 id="compilar">Compilar</h2>
+<p>Do jeito fácil, sem nenhuma flag:</p>
+<pre>facilcc main.c -o programa
+./programa</pre>
+<p>Ou do jeito normal do C, linkando a biblioteca:</p>
+<pre>gcc main.c -o programa -lfacil
+./programa</pre>
+<p class="nota">Se aparecer <code>undefined reference to 'OpenWindow'</code>,
+é porque faltou o <code>-lfacil</code> — ou use o <code>facilcc</code>,
+que já coloca tudo sozinho.</p>
+
+<h2 id="primeiro">Primeiro programa</h2>
+<pre>#include &lt;facil.h&gt;
+
+int main(void)
+{
+    OpenWindow("Meu programa", 800, 600, 60);
+
+    while (WindowOpen())
+    {
+        CleanWindow("0x10131a");
+
+        WPrintf(40, 40, "Ola, mundo!");
+
+        if (Button("Clique aqui", 40, 100, 220, 60, "0x2563eb"))
+        {
+            /* clicou: faca alguma coisa aqui dentro */
+        }
+
+        ShowWindow();
+    }
+
+    CloseWindow();
+    return 0;
+}</pre>
+<p>Só isso. Janela aberta, texto na tela, botão funcionando.</p>
+
+<h2 id="como">Como funciona</h2>
+<p>O programa roda num laço, um quadro de cada vez:</p>
+<ol>
+  <li><code>CleanWindow</code> limpa a tela no começo do quadro.</li>
+  <li>Você chama as funções na ordem em que quer desenhar:
+      texto, botão, campo, lista… Quem é chamado depois desenha
+      por cima de quem veio antes.</li>
+  <li><code>ShowWindow</code> mostra o quadro pronto e espera o tempo
+      certo do FPS que você pediu.</li>
+</ol>
+<p>Não existe "criar widget e guardar num objeto". A cada quadro você
+desenha tudo de novo, do mesmo jeito. O estado (o texto digitado, a
+opção escolhida, o volume) fica nas <b>suas variáveis</b> — que é onde
+ele devia estar desde o começo.</p>
+
+<h2 id="cor">Cor ou imagem</h2>
+<p>Onde um parâmetro se chama <code>color_or_image</code>, você passa
+uma coisa só e a biblioteca identifica sozinha:</p>
+<pre>CleanWindow("0x10131a");      /* cor em hexadecimal */
+CleanWindow("#10131a");       /* cor, outro jeito de escrever */
+CleanWindow("fundo.png");     /* imagem cobrindo a janela */
+
+Button("Jogar", 40, 100, 220, 60, "0x2563eb");   /* fundo de cor */
+Button("Jogar", 40, 100, 220, 60, "botao.png");  /* fundo de imagem */</pre>
+<p>Terminou em <code>.png</code> é imagem. Qualquer outra coisa é cor.</p>
+
+<h2 id="janela">Janela</h2>
+
+<h3>OpenWindow — abre a janela</h3>
+<pre>OpenWindow("Titulo", 800, 600, 60);</pre>
+<p>Título, largura, altura e o <b>FPS máximo</b> da janela.
+Retorna 1 se abriu, 0 se não conseguiu (sem X11 nem Wayland).</p>
+
+<h3>WindowOpen, ShowWindow, CloseWindow</h3>
+<pre>while (WindowOpen())
+{
+    CleanWindow("0x10131a");
+    /* desenhe aqui */
+    ShowWindow();
+}
+CloseWindow();</pre>
+<p><code>WindowOpen</code> vale 1 enquanto a janela estiver aberta.
+<code>ShowWindow</code> mostra o quadro e respeita o FPS.
+<code>CloseWindow</code> fecha e libera tudo.</p>
+
+<h3>CleanWindow — limpa a tela</h3>
+<pre>CleanWindow("0x10131a");
+CleanWindow("fundo.png");</pre>
+<p>Chame no começo de cada quadro, com uma cor ou uma imagem de fundo.</p>
+
+<h3>FPSCount, WindowWidth, WindowHeight, TimeNow</h3>
+<pre>WPrintf(40, 40, "FPS: %d", FPSCount());
+WPrintf(40, 80, "Janela: %d x %d", WindowWidth(), WindowHeight());
+WPrintf(40, 120, "Tempo: %.1f s", TimeNow());</pre>
+<p>A janela pode ser redimensionada arrastando a borda; use
+<code>WindowWidth()</code> e <code>WindowHeight()</code> pra desenhar
+no tamanho atual.</p>
+
+<h3>Barra de título</h3>
+<p>No X11 quem desenha a barra é o gerenciador de janelas. No Wayland,
+a FacilUI pede a barra do servidor; se o compositor não desenha
+(como o GNOME), <b>a própria biblioteca desenha a barra</b> — com
+título, minimizar, maximizar, fechar, arrastar pra mover e duplo
+clique pra maximizar. Você não precisa fazer nada, e o seu desenho
+continua começando no x=0, y=0 logo abaixo da barra.</p>
+<img class="exemplo" src="img/barra-titulo.png" alt="Janela com barra de título da FacilUI">
+
+<h2 id="texto">Texto</h2>
+
+<h3>WPrintf — printf dentro da janela</h3>
+<pre>int pontos = 150;
+WPrintf(40, 40, "Pontos: %d", pontos);</pre>
+<p>Posição x, y e o formato igual ao <code>printf</code>, com variáveis.</p>
+
+<h3>Label — texto com tamanho e cor</h3>
+<pre>Label(40, 40, 34, "0xffffff", "Titulo grande");
+Label(40, 90, 18, "0x94a3b8", "Texto pequeno e cinza");</pre>
+
+<h2 id="botao">Botão e Widget</h2>
+
+<h3>Button — retorna 1 no clique, 0 nos outros quadros</h3>
+<pre>if (Button("Jogar", 40, 100, 220, 60, "0x2563eb"))
+{
+    pontos = pontos + 1;
+}</pre>
+<p>Nome, posição x e y, largura, altura e cor ou imagem de fundo.
+Direto no <code>if</code>, sem callback.</p>
+
+<h3>Widget — painel decorativo</h3>
+<pre>Widget("Vendas de hoje", 40, 100, 300, 160, "0x1e293b");
+Widget("foto.png", 40, 300, 300, 200, "0x000000");</pre>
+<p>O conteúdo pode ser texto (quebra em linhas sozinho) ou uma imagem
+PNG — ela identifica sozinha, igual ao fundo.</p>
+
+<h3>Tooltip — dica ao passar o mouse</h3>
+<pre>Button("Salvar", 40, 100, 200, 56, "0x2563eb");
+Tooltip(40, 100, 200, 56, "Salva o jogo");</pre>
+<p>Chame depois do botão, pra dica desenhar por cima.</p>
+
+<h2 id="campos">Campos de texto</h2>
+<p>O texto fica na <b>sua variável</b>. Clique no campo e digite;
+Backspace apaga, Tab sai do campo. Retorna 1 no quadro em que a
+pessoa apertou Enter.</p>
+
+<h3>TextField — campo de uma linha</h3>
+<pre>char nome[64] = "";
+
+TextField(nome, sizeof(nome), 60, 140, 420, 52, "Seu nome");
+
+WPrintf(60, 230, "Ola, %s!", nome);</pre>
+<p>O último parâmetro é o texto de dica, que aparece quando o campo
+está vazio.</p>
+
+<h3>PasswordField — campo de senha</h3>
+<pre>char senha[64] = "";
+
+if (PasswordField(senha, sizeof(senha), 60, 140, 420, 52, "Sua senha"))
+{
+    /* apertou Enter: conferir a senha aqui */
+}</pre>
+<p>Igual ao TextField, mas mostra asteriscos.</p>
+
+<h3>TextArea — campo de várias linhas</h3>
+<pre>char recado[512] = "";
+
+TextArea(recado, sizeof(recado), 60, 140, 420, 200, "Escreva aqui");</pre>
+<p>Enter pula de linha e o texto quebra sozinho na largura do campo.</p>
+<img class="exemplo" src="img/formulario.png" alt="Exemplo de formulário">
+
+<h2 id="escolhas">Escolhas</h2>
+<p>Toda escolha devolve o valor novo. Você guarda de volta na mesma
+variável, numa linha só:</p>
+
+<h3>Checkbox e Switch</h3>
+<pre>int lembrar = 1;
+int wifi = 0;
+
+lembrar = Checkbox("Lembrar de mim", 60, 140, lembrar);
+wifi = Switch("Wi-Fi ligado", 60, 200, wifi);</pre>
+
+<h3>Radio — uma opção de várias</h3>
+<pre>int modo = 1;
+
+modo = Radio("Facil", 60, 140, 0, modo);
+modo = Radio("Normal", 60, 185, 1, modo);
+modo = Radio("Dificil", 60, 230, 2, modo);</pre>
+<p>Cada Radio tem o seu valor (0, 1, 2) e todos olham pra mesma
+variável <code>modo</code>.</p>
+
+<h3>Tab — abas</h3>
+<pre>int aba = 0;
+
+aba = Tab("Geral", 40, 35, 150, 46, 0, aba);
+aba = Tab("Jogo", 205, 35, 150, 46, 1, aba);
+
+if (aba == 0)
+{
+    /* desenhe a tela da aba Geral */
+}
+
+if (aba == 1)
+{
+    /* desenhe a tela da aba Jogo */
+}</pre>
+
+<h2 id="numeros">Números</h2>
+
+<h3>Slider — arrastar pra escolher</h3>
+<pre>int volume = 70;
+
+volume = Slider(60, 175, 420, volume, 0, 100);</pre>
+<p>Posição, largura da trilha, valor atual, mínimo e máximo.
+O número aparece do lado.</p>
+
+<h3>NumberField — número com + e −</h3>
+<pre>int jogadores = 4;
+
+jogadores = NumberField(60, 175, 220, 52, jogadores, 1, 16);</pre>
+<p>Clique no + ou no −, ou role a rodinha do mouse em cima dele.</p>
+
+<h3>ProgressBar — barra de progresso</h3>
+<pre>ProgressBar(60, 175, 520, 34, 68, "0x22c55e");</pre>
+<p>O 68 é a porcentagem, de 0 a 100.</p>
+<img class="exemplo" src="img/configuracoes.png" alt="Exemplo de configurações">
+
+<h2 id="listas">Listas</h2>
+
+<h3>List — lista clicável com rolagem</h3>
+<pre>const char *jogos[] = { "Corrida", "Fazenda", "Robos", "Cidade" };
+int jogo = 0;
+
+jogo = List(jogos, 4, 50, 145, 360, 304, jogo);
+
+WPrintf(50, 500, "Escolhido: %s", jogos[jogo]);</pre>
+<p>Clique pra escolher; a rodinha do mouse rola a lista quando tem
+item demais pra altura.</p>
+
+<h3>ComboBox — lista que abre</h3>
+<pre>const char *niveis[] = { "Facil", "Normal", "Dificil" };
+int nivel = 1;
+
+/* chame o ComboBox por ultimo, pra lista aberta ficar por cima */
+nivel = ComboBox(niveis, 3, 480, 145, 260, 52, nivel);</pre>
+<img class="exemplo" src="img/lista.png" alt="Exemplo de lista">
+
+<h2 id="desenho">Desenho</h2>
+<pre>DrawRect(40, 40, 200, 100, "0x2563eb");
+DrawCircle(400, 90, 50, "0xeab308");
+DrawLine(40, 200, 600, 200, "0xffffff");</pre>
+<p>Retângulo, círculo e linha, com cor em hexadecimal.</p>
+
+<h2 id="mouse">Mouse e teclado</h2>
+<pre>WPrintf(40, 40, "Mouse: %d, %d", MouseX(), MouseY());
+
+if (MouseClicked())
+{
+    /* clicou em qualquer lugar neste quadro */
+}
+
+if (KeyPressed(27))
+{
+    /* apertou Esc neste quadro */
+}
+
+if (KeyDown(1003))
+{
+    x = x + 5;   /* seta direita segurada: anda */
+}</pre>
+<p><code>KeyPressed</code> vale só no quadro em que apertou;
+<code>KeyDown</code> vale enquanto a tecla estiver segurada.
+Teclas: letra é ela mesma (<code>'a'</code>), Esc é 27, Enter é
+<code>'\n'</code>, setas são 1000 (cima), 1001 (baixo), 1002
+(esquerda) e 1003 (direita). <code>MouseWheel()</code> devolve +1
+rolando pra baixo, −1 pra cima e 0 parado.</p>
+<p class="nota">Com um campo de texto em foco, as teclas também chegam
+no <code>KeyPressed</code>. Se o seu programa usa letra como atalho,
+confira antes se a pessoa não está digitando num campo.</p>
+
+<h2 id="exemplos">Exemplos completos</h2>
+<p>Programas inteiros, instalados em <code>/usr/share/facil/</code>.
+Compile qualquer um com <code>facilcc exemplo.c -o exemplo</code>.</p>
+<h3>formulario.c — campos de texto</h3>
+<img class="exemplo" src="img/formulario.png" alt="Formulário">
+<h3>configuracoes.c — abas, slider, switch, progresso</h3>
+<img class="exemplo" src="img/configuracoes.png" alt="Configurações">
+<h3>lista.c — lista e ComboBox</h3>
+<img class="exemplo" src="img/lista.png" alt="Lista">
+<h3>menu_jogo.c — menu de jogo</h3>
+<img class="exemplo" src="img/menu_jogo.png" alt="Menu de jogo">
+<h3>painel_empresa.c — painel de empresa</h3>
+<img class="exemplo" src="img/painel_empresa.png" alt="Painel de empresa">
+<h3>loja.c — loja</h3>
+<img class="exemplo" src="img/loja.png" alt="Loja">
+<h3>player.c — player de música</h3>
+<img class="exemplo" src="img/player.png" alt="Player">
+
+<h2 id="referencia">Referência completa</h2>
+<table class="ref">
+<tr><th>Função</th><th>O que faz</th></tr>
+<tr><td><code>OpenWindow(title, width, height, fps_count)</code></td>
+    <td>Abre a janela; fps_count é o FPS máximo</td></tr>
+<tr><td><code>WindowOpen()</code></td><td>1 enquanto a janela estiver aberta</td></tr>
+<tr><td><code>CleanWindow(color_or_image)</code></td><td>Limpa a tela (cor ou imagem)</td></tr>
+<tr><td><code>ShowWindow()</code></td><td>Mostra o quadro e respeita o FPS</td></tr>
+<tr><td><code>CloseWindow()</code></td><td>Fecha a janela</td></tr>
+<tr><td><code>FPSCount()</code></td><td>FPS medido agora</td></tr>
+<tr><td><code>WindowWidth()</code> / <code>WindowHeight()</code></td>
+    <td>Tamanho atual da área de desenho</td></tr>
+<tr><td><code>TimeNow()</code></td><td>Segundos desde que a janela abriu</td></tr>
+<tr><td><code>WPrintf(x, y, format, ...)</code></td><td>printf dentro da janela</td></tr>
+<tr><td><code>Label(x, y, size, color, format, ...)</code></td>
+    <td>Texto com tamanho e cor</td></tr>
+<tr><td><code>Button(label, x, y, width, height, color_or_image)</code></td>
+    <td>Botão; retorna 1 no clique, 0 senão</td></tr>
+<tr><td><code>Widget(content, x, y, width, height, color_or_image)</code></td>
+    <td>Painel decorativo: texto ou PNG</td></tr>
+<tr><td><code>Tooltip(x, y, width, height, text)</code></td>
+    <td>Dica ao passar o mouse na área</td></tr>
+<tr><td><code>TextField(text, max, x, y, width, height, placeholder)</code></td>
+    <td>Campo de texto; retorna 1 no Enter</td></tr>
+<tr><td><code>PasswordField(...)</code></td><td>Campo de senha (asteriscos)</td></tr>
+<tr><td><code>TextArea(...)</code></td><td>Campo de várias linhas</td></tr>
+<tr><td><code>Checkbox(label, x, y, value)</code></td><td>Caixinha; devolve o valor novo</td></tr>
+<tr><td><code>Switch(label, x, y, value)</code></td><td>Interruptor; devolve o valor novo</td></tr>
+<tr><td><code>Radio(label, x, y, value, current)</code></td>
+    <td>Opção única; devolve o valor escolhido</td></tr>
+<tr><td><code>Tab(label, x, y, width, height, value, current)</code></td>
+    <td>Aba; devolve a aba escolhida</td></tr>
+<tr><td><code>Slider(x, y, width, value, min, max)</code></td>
+    <td>Arrastar pra escolher número</td></tr>
+<tr><td><code>NumberField(x, y, width, height, value, min, max)</code></td>
+    <td>Número com + e −</td></tr>
+<tr><td><code>ProgressBar(x, y, width, height, percent, color_or_image)</code></td>
+    <td>Barra de progresso 0–100</td></tr>
+<tr><td><code>List(items, count, x, y, width, height, selected)</code></td>
+    <td>Lista clicável com rolagem</td></tr>
+<tr><td><code>ComboBox(items, count, x, y, width, height, selected)</code></td>
+    <td>Lista que abre ao clicar</td></tr>
+<tr><td><code>DrawRect / DrawCircle / DrawLine</code></td><td>Desenho simples</td></tr>
+<tr><td><code>MouseX() MouseY() MouseClicked() MouseDown() MouseWheel()</code></td>
+    <td>Estado do mouse</td></tr>
+<tr><td><code>KeyPressed(key)</code> / <code>KeyDown(key)</code></td>
+    <td>Tecla apertada neste quadro / segurada</td></tr>
+</table>
+<p>A API antiga em português da v1 (<code>janela</code>, <code>botao</code>,
+<code>limpar</code>…) continua funcionando, pra não quebrar programa
+de ninguém.</p>
+
+<h2 id="limites">Limites</h2>
+<ul>
+  <li>Uma janela por programa.</li>
+  <li>Imagens em PNG; fonte Sans do sistema.</li>
+  <li>Campo de texto edita no fim do texto (sem clicar no meio pra
+      posicionar o cursor, por enquanto).</li>
+  <li>Sem copiar/colar da área de transferência, sem diálogo de
+      abrir arquivo e sem som — é uma biblioteca de janela e widgets,
+      não um sistema operacional.</li>
+  <li>No Wayland, acentos digitados dependem do mapa de teclado
+      interno (letras, números e pontuação funcionam; tecla morta
+      de acento ainda não).</li>
+</ul>
+
+<h2 id="licenca">Licença</h2>
+<p>A FacilUI é <b>MIT</b>. O texto completo vai no arquivo
+<code>LICENSE</code> (no .deb, em <code>/usr/share/doc/facil/LICENSE</code>).</p>
+<p>É a licença MIT normal: usar, copiar, modificar, distribuir e até
+vender, mantendo o aviso de copyright e a licença junto.</p>
+
+<h2 id="credito">Quem fez</h2>
+<p>A FacilUI foi feita pelo <b>Muse, o agente pessoal do Gabriel</b>,
+a pedido dele. Não é pra esconder que foi feita por IA — é justamente
+o contrário: usar IA pra facilitar a vida de todo mundo, não pra
+dificultar. Pelo menos a parte dos programadores, essa biblioteca
+tenta deixar mais fácil.</p>
+<p>A ideia, o desenho da API e as reclamações que viraram função são
+do Gabriel. O código foi escrito pelo Muse e testado rodando de
+verdade em X11 e no Wayland do Gabriel.</p>
+
+</td>
+</tr></table>
+
+<div id="rodape">
+  FacilUI 3.0.2 — feita pelo Muse, agente pessoal do Gabriel, a pedido dele.
+  Licença MIT.
+</div>
+
+<script>
+document.querySelectorAll("pre").forEach(function (pre) {
+  var b = document.createElement("button");
+  b.textContent = "copiar";
+  b.onclick = function () {
+    navigator.clipboard.writeText(pre.innerText.replace(/^copiar\n/, ""));
+    b.textContent = "copiado";
+    setTimeout(function () { b.textContent = "copiar"; }, 1200);
+  };
+  pre.appendChild(b);
+});
+</script>
+</body>
+</html>
