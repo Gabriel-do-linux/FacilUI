@@ -87,6 +87,7 @@ menu de jogo, painel de empresa, loja, player), instalados em
 - Campo de texto edita no fim do texto, sem cursor clicável no meio.
 - Sem área de transferência, diálogo de arquivo nem som.
 - No Wayland, tecla morta de acento ainda não compõe.
+- Nao a pacotes pra outras distros ou windows por equanto
 
 ## Licença
 
