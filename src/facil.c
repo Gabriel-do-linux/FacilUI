@@ -6,7 +6,10 @@
 
 #include <cairo/cairo.h>
 #include <ctype.h>
+#include <errno.h>
+#include <limits.h>
 #include <poll.h>
+#include <pwd.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -58,6 +61,8 @@ static struct {
     double fps_atual;
     ImagemCache imagens[MAX_IMAGENS];
     int n_imagens;
+    char imagens_falha[MAX_IMAGENS][512];
+    int n_imagens_falha;
 
     /* X11 */
     Display *dpy;
@@ -107,17 +112,166 @@ static cairo_t *criar_cr(void) {
     return cr;
 }
 
-static cairo_surface_t *carregar_imagem(const char *caminho) {
-    if (!caminho) return NULL;
-    for (int i = 0; i < G.n_imagens; i++)
-        if (!strcmp(G.imagens[i].caminho, caminho)) return G.imagens[i].superficie;
+/* Caminho de imagem do jeito que pessoa escreve, nao so do jeito que o
+   fopen entende:
+   - "icone.png"        -> pasta atual, pasta do executavel e
+                           /usr/share/facil (onde o .deb poe os exemplos)
+   - "~/icone.png"      -> expande o ~ pra home (C nao expande sozinho)
+   - "$HOME/icone.png"  -> expande variavel no comeco
+   - "file:///..."      -> tira o file:// e desfaz %20 etc.
+   - "/caminho/completo/icone.png" -> usa como esta
+   Se nao achar em nenhum lugar, avisa UMA vez no terminal (nao 60x/s). */
+static int tentar_png(const char *caminho, cairo_surface_t **saida) {
+    if (!caminho || !caminho[0]) return 0;
     cairo_surface_t *s = cairo_image_surface_create_from_png(caminho);
-    if (cairo_surface_status(s) != CAIRO_STATUS_SUCCESS) {
-        cairo_surface_destroy(s);
+    if (cairo_surface_status(s) == CAIRO_STATUS_SUCCESS) {
+        *saida = s;
+        return 1;
+    }
+    cairo_surface_destroy(s);
+    return 0;
+}
+
+static void avisar_falha_imagem(const char *caminho) {
+    for (int i = 0; i < G.n_imagens_falha; i++)
+        if (!strcmp(G.imagens_falha[i], caminho)) return;
+    if (G.n_imagens_falha < MAX_IMAGENS) {
+        snprintf(G.imagens_falha[G.n_imagens_falha], 512, "%s", caminho);
+        G.n_imagens_falha++;
+    }
+    fprintf(stderr,
+            "FacilUI: nao consegui abrir a imagem \"%s\".\n"
+            "  Procurei na pasta atual, na pasta do programa e em "
+            "/usr/share/facil.\n"
+            "  Confira se o arquivo existe nesse caminho e se ele e um "
+            "PNG de verdade.\n",
+            caminho);
+}
+
+static cairo_surface_t *carregar_imagem(const char *caminho_original) {
+    if (!caminho_original || !caminho_original[0]) return NULL;
+    for (int i = 0; i < G.n_imagens; i++)
+        if (!strcmp(G.imagens[i].caminho, caminho_original))
+            return G.imagens[i].superficie;
+
+    char caminho[PATH_MAX];
+    snprintf(caminho, sizeof(caminho), "%s", caminho_original);
+    size_t nt = strlen(caminho);
+    while (nt > 0 && (caminho[nt - 1] == ' ' || caminho[nt - 1] == '\t'))
+        caminho[--nt] = 0;
+
+    /* aspas coladas no caminho: "\"icone.png\"" */
+    size_t nc = strlen(caminho);
+    if (nc >= 2 && caminho[0] == '"' && caminho[nc - 1] == '"') {
+        memmove(caminho, caminho + 1, nc - 2);
+        caminho[nc - 2] = 0;
+    }
+    /* file:///caminho%20com%20espaco.png */
+    if (!strncmp(caminho, "file://", 7)) {
+        char limpo[PATH_MAX];
+        size_t j = 0;
+        for (size_t i = 7; caminho[i] && j + 1 < sizeof(limpo); i++) {
+            if (caminho[i] == '%' && isxdigit((unsigned char)caminho[i + 1]) &&
+                isxdigit((unsigned char)caminho[i + 2])) {
+                char hex[3] = {caminho[i + 1], caminho[i + 2], 0};
+                limpo[j++] = (char)strtol(hex, NULL, 16);
+                i += 2;
+            } else {
+                limpo[j++] = caminho[i];
+            }
+        }
+        limpo[j] = 0;
+        snprintf(caminho, sizeof(caminho), "%s", limpo);
+    }
+    /* ~/... e ~usuario/... */
+    if (caminho[0] == '~' && (caminho[1] == '/' || caminho[1] == 0)) {
+        const char *home = getenv("HOME");
+        if (home && home[0]) {
+            char expandido[PATH_MAX];
+            snprintf(expandido, sizeof(expandido), "%s%s", home, caminho + 1);
+            snprintf(caminho, sizeof(caminho), "%s", expandido);
+        }
+    } else if (caminho[0] == '~') {
+        char usuario[128];
+        const char *barra = strchr(caminho, '/');
+        size_t tam = barra ? (size_t)(barra - caminho - 1) : strlen(caminho + 1);
+        if (tam > 0 && tam < sizeof(usuario)) {
+            memcpy(usuario, caminho + 1, tam);
+            usuario[tam] = 0;
+            struct passwd *pw = getpwnam(usuario);
+            if (pw && pw->pw_dir) {
+                char expandido[PATH_MAX];
+                snprintf(expandido, sizeof(expandido), "%s%s", pw->pw_dir,
+                         barra ? barra : "");
+                snprintf(caminho, sizeof(caminho), "%s", expandido);
+            }
+        }
+    }
+    /* $HOME/... ou ${HOME}/... no comeco */
+    if (caminho[0] == '$') {
+        char nome[128];
+        const char *resto = NULL;
+        if (caminho[1] == '{') {
+            const char *fecha = strchr(caminho, '}');
+            if (fecha && (size_t)(fecha - caminho - 2) < sizeof(nome)) {
+                memcpy(nome, caminho + 2, (size_t)(fecha - caminho - 2));
+                nome[fecha - caminho - 2] = 0;
+                resto = fecha + 1;
+            }
+        } else {
+            size_t i = 1;
+            while (isalnum((unsigned char)caminho[i]) || caminho[i] == '_') i++;
+            if (i > 1 && i - 1 < sizeof(nome)) {
+                memcpy(nome, caminho + 1, i - 1);
+                nome[i - 1] = 0;
+                resto = caminho + i;
+            }
+        }
+        const char *valor = resto ? getenv(nome) : NULL;
+        if (valor && valor[0]) {
+            char expandido[PATH_MAX];
+            snprintf(expandido, sizeof(expandido), "%s%s", valor, resto);
+            snprintf(caminho, sizeof(caminho), "%s", expandido);
+        }
+    }
+
+    cairo_surface_t *s = NULL;
+    if (!tentar_png(caminho, &s) && caminho[0] != '/') {
+        /* relativo: pasta do executavel (rodar de outra pasta nao quebra) */
+        char exe[PATH_MAX];
+        ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
+        if (n > 0) {
+            exe[n] = 0;
+            char *barra = strrchr(exe, '/');
+            if (barra) {
+                *barra = 0;
+                char candidato[PATH_MAX];
+                size_t le = strlen(exe), lc = strlen(caminho);
+                if (le + 1 + lc < sizeof(candidato)) {
+                    memcpy(candidato, exe, le);
+                    candidato[le] = '/';
+                    memcpy(candidato + le + 1, caminho, lc + 1);
+                    tentar_png(candidato, &s);
+                }
+            }
+        }
+        /* exemplos instalados pelo .deb: "icone.png" acha sozinho */
+        if (!s) {
+            char candidato[PATH_MAX];
+            snprintf(candidato, sizeof(candidato), "/usr/share/facil/%s", caminho);
+            if (!tentar_png(candidato, &s)) {
+                snprintf(candidato, sizeof(candidato),
+                         "/usr/local/share/facil/%s", caminho);
+                tentar_png(candidato, &s);
+            }
+        }
+    }
+    if (!s) {
+        avisar_falha_imagem(caminho_original);
         return NULL;
     }
     if (G.n_imagens < MAX_IMAGENS) {
-        snprintf(G.imagens[G.n_imagens].caminho, 512, "%s", caminho);
+        snprintf(G.imagens[G.n_imagens].caminho, 512, "%s", caminho_original);
         G.imagens[G.n_imagens].superficie = s;
         G.n_imagens++;
     }
@@ -696,6 +850,7 @@ void imagem(const char *imagem_png, int x, int y, int largura, int altura) {
 static int eh_imagem(const char *s) {
     if (!s) return 0;
     size_t n = strlen(s);
+    while (n > 0 && (s[n - 1] == ' ' || s[n - 1] == '\t' || s[n - 1] == '"')) n--;
     if (n < 4) return 0;
     const char *fim = s + n - 4;
     return fim[0] == '.' && tolower((unsigned char)fim[1]) == 'p' &&
