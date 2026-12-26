@@ -6,6 +6,7 @@
 
 #include <cairo/cairo.h>
 #include <ctype.h>
+#include <dlfcn.h>
 #include <errno.h>
 #include <limits.h>
 #include <poll.h>
@@ -121,6 +122,67 @@ static cairo_t *criar_cr(void) {
    - "file:///..."      -> tira o file:// e desfaz %20 etc.
    - "/caminho/completo/icone.png" -> usa como esta
    Se nao achar em nenhum lugar, avisa UMA vez no terminal (nao 60x/s). */
+/* Foto de verdade nem sempre e PNG: JPG, WebP, BMP e GIF entram pelo
+   gdk-pixbuf (presente em todo GNOME), carregado na hora com dlopen pra
+   nao virar dependencia dura. Sem ele, PNG continua funcionando. */
+static int tentar_pixbuf(const char *caminho, cairo_surface_t **saida) {
+    typedef void *(*novo_fn)(const char *, void **);
+    typedef int (*int_fn)(void *);
+    typedef unsigned char *(*pixels_fn)(void *);
+    typedef void (*unref_fn)(void *);
+    static void *lib;
+    static novo_fn pb_novo;
+    static int_fn pb_w, pb_h, pb_canais, pb_stride, pb_alpha;
+    static pixels_fn pb_pixels;
+    static unref_fn pb_unref;
+    if (!lib) {
+        lib = dlopen("libgdk_pixbuf-2.0.so.0", RTLD_LAZY);
+        if (!lib) return 0;
+        pb_novo = (novo_fn)dlsym(lib, "gdk_pixbuf_new_from_file");
+        pb_w = (int_fn)dlsym(lib, "gdk_pixbuf_get_width");
+        pb_h = (int_fn)dlsym(lib, "gdk_pixbuf_get_height");
+        pb_canais = (int_fn)dlsym(lib, "gdk_pixbuf_get_n_channels");
+        pb_stride = (int_fn)dlsym(lib, "gdk_pixbuf_get_rowstride");
+        pb_alpha = (int_fn)dlsym(lib, "gdk_pixbuf_get_has_alpha");
+        pb_pixels = (pixels_fn)dlsym(lib, "gdk_pixbuf_get_pixels");
+        pb_unref = (unref_fn)dlsym(lib, "g_object_unref");
+        if (!pb_novo || !pb_w || !pb_h || !pb_pixels || !pb_unref) return 0;
+    }
+    void *pb = pb_novo(caminho, NULL);
+    if (!pb) return 0;
+    int w = pb_w(pb), h = pb_h(pb);
+    int canais = pb_canais ? pb_canais(pb) : 3;
+    int stride = pb_stride ? pb_stride(pb) : w * canais;
+    int alpha = pb_alpha ? pb_alpha(pb) : 0;
+    unsigned char *px = pb_pixels(pb);
+    if (w <= 0 || h <= 0 || !px || canais < 3) { pb_unref(pb); return 0; }
+    cairo_surface_t *s =
+        cairo_image_surface_create(CAIRO_FORMAT_ARGB32, w, h);
+    if (cairo_surface_status(s) != CAIRO_STATUS_SUCCESS) {
+        cairo_surface_destroy(s);
+        pb_unref(pb);
+        return 0;
+    }
+    unsigned char *dst = cairo_image_surface_get_data(s);
+    int dstride = cairo_image_surface_get_stride(s);
+    for (int y = 0; y < h; y++) {
+        unsigned char *linha = px + (size_t)y * stride;
+        unsigned int *saida_linha = (unsigned int *)(dst + (size_t)y * dstride);
+        for (int x = 0; x < w; x++) {
+            unsigned char *p = linha + (size_t)x * canais;
+            unsigned int a = alpha && canais >= 4 ? p[3] : 255;
+            /* cairo ARGB32 e premultiplicado */
+            unsigned int r = p[0] * a / 255, g = p[1] * a / 255,
+                         b = p[2] * a / 255;
+            saida_linha[x] = (a << 24) | (r << 16) | (g << 8) | b;
+        }
+    }
+    cairo_surface_mark_dirty(s);
+    pb_unref(pb);
+    *saida = s;
+    return 1;
+}
+
 static int tentar_png(const char *caminho, cairo_surface_t **saida) {
     if (!caminho || !caminho[0]) return 0;
     cairo_surface_t *s = cairo_image_surface_create_from_png(caminho);
@@ -129,7 +191,8 @@ static int tentar_png(const char *caminho, cairo_surface_t **saida) {
         return 1;
     }
     cairo_surface_destroy(s);
-    return 0;
+    /* nao era PNG (ou era JPG com nome .png): tenta pelo conteudo */
+    return tentar_pixbuf(caminho, saida);
 }
 
 static void avisar_falha_imagem(const char *caminho) {
@@ -143,8 +206,8 @@ static void avisar_falha_imagem(const char *caminho) {
             "FacilUI: nao consegui abrir a imagem \"%s\".\n"
             "  Procurei na pasta atual, na pasta do programa e em "
             "/usr/share/facil.\n"
-            "  Confira se o arquivo existe nesse caminho e se ele e um "
-            "PNG de verdade.\n",
+            "  Confira se o arquivo existe nesse caminho (pasta/arquivo) "
+            "e se ele e uma imagem de verdade (PNG, JPG, WebP, BMP, GIF).\n",
             caminho);
 }
 
@@ -159,6 +222,23 @@ static cairo_surface_t *carregar_imagem(const char *caminho_original) {
     size_t nt = strlen(caminho);
     while (nt > 0 && (caminho[nt - 1] == ' ' || caminho[nt - 1] == '\t'))
         caminho[--nt] = 0;
+    /* pasta com barra do jeito que a pessoa escreve:
+       "imagens/logo.png", "./imagens/logo.png", "imagens//logo.png"
+       e ate "imagens\\logo.png" (barra invertida) viram o mesmo caminho */
+    for (size_t i = 0; caminho[i]; i++)
+        if (caminho[i] == '\\') caminho[i] = '/';
+    {
+        char limpo[PATH_MAX];
+        size_t j = 0;
+        for (size_t i = 0; caminho[i] && j + 1 < sizeof(limpo); i++) {
+            if (caminho[i] == '/' && j > 0 && limpo[j - 1] == '/') continue;
+            limpo[j++] = caminho[i];
+        }
+        limpo[j] = 0;
+        snprintf(caminho, sizeof(caminho), "%s", limpo);
+        nt = strlen(caminho);
+        while (nt > 1 && caminho[nt - 1] == '/') caminho[--nt] = 0;
+    }
 
     /* aspas coladas no caminho: "\"icone.png\"" */
     size_t nc = strlen(caminho);
@@ -262,6 +342,17 @@ static cairo_surface_t *carregar_imagem(const char *caminho_original) {
             if (!tentar_png(candidato, &s)) {
                 snprintf(candidato, sizeof(candidato),
                          "/usr/local/share/facil/%s", caminho);
+                tentar_png(candidato, &s);
+            }
+        }
+        /* "imagens/icone.png" sem a pasta imagens aqui: tenta so o nome
+           do arquivo nos exemplos instalados */
+        if (!s) {
+            const char *nome = strrchr(caminho, '/');
+            if (nome && nome[1]) {
+                char candidato[PATH_MAX];
+                snprintf(candidato, sizeof(candidato), "/usr/share/facil/%s",
+                         nome + 1);
                 tentar_png(candidato, &s);
             }
         }
@@ -844,17 +935,26 @@ void imagem(const char *imagem_png, int x, int y, int largura, int altura) {
 }
 
 /* ---------------- API em ingles (v2) ----------------
-   color_or_image: "0xRRGGBB", "#RRGGBB" ou caminho de PNG.
-   Terminou em .png = imagem; qualquer outra coisa = cor. */
+   color_or_image: "0xRRGGBB", "#RRGGBB" ou caminho de imagem.
+   Terminou em .png/.jpg/.jpeg/.webp/.bmp/.gif = imagem (a real, do
+   arquivo); qualquer outra coisa = cor. */
 
 static int eh_imagem(const char *s) {
     if (!s) return 0;
     size_t n = strlen(s);
     while (n > 0 && (s[n - 1] == ' ' || s[n - 1] == '\t' || s[n - 1] == '"')) n--;
-    if (n < 4) return 0;
-    const char *fim = s + n - 4;
-    return fim[0] == '.' && tolower((unsigned char)fim[1]) == 'p' &&
-           tolower((unsigned char)fim[2]) == 'n' && tolower((unsigned char)fim[3]) == 'g';
+    static const char *exts[] = {".png", ".jpg", ".jpeg",
+                                 ".webp", ".bmp", ".gif"};
+    for (size_t e = 0; e < sizeof(exts) / sizeof(exts[0]); e++) {
+        size_t m = strlen(exts[e]);
+        if (n < m) continue;
+        size_t i = 0;
+        while (i < m &&
+               tolower((unsigned char)s[n - m + i]) == exts[e][i])
+            i++;
+        if (i == m) return 1;
+    }
+    return 0;
 }
 
 static unsigned int ler_cor(const char *s, unsigned int padrao) {
