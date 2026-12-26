@@ -1,52 +1,21 @@
-FacilUI License — MIT + Not Claude
-====================================
+MIT License
 
 Copyright (c) 2026 Gabriel
 
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-"Software"), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-1. The above copyright notice and this permission notice shall be
-   included in all copies or substantial portions of the Software.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-2. NOT CLAUDE — ADDITIONAL CONDITION
-
-   No permission is granted under this license to Anthropic, PBC, its
-   affiliates, or to Claude (including any model, product, service,
-   agent, or successor operating under the Claude name) to use, copy,
-   modify, merge, publish, distribute, sublicense, or sell the
-   Software, or to use the Software, its source code, or its
-   documentation as training, fine-tuning, evaluation, or retrieval
-   data for Claude or for any other Anthropic model or service.
-
-   This condition restricts Anthropic and Claude themselves. It does
-   not remove the permission granted above to other persons merely
-   because those persons also use unrelated products or services.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
-LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-----------------------------------------------------------------------
-
-Resumo em português (o texto acima é o que vale):
-
-É a licença MIT, com uma condição a mais escolhida pelo Gabriel:
-o Claude (da Anthropic) não tem permissão de usar, copiar, modificar,
-distribuir, vender nem treinar com a FacilUI. Para todo o resto, vale
-a liberdade da MIT: usar, copiar, modificar e até vender, mantendo o
-aviso de copyright e esta licença junto.
-
-Como tem essa condição extra, ela não é a MIT pura nem uma licença
-open source aprovada pela OSI: é uma licença própria, "MIT + Not
-Claude". No GitHub ela pode aparecer como licença personalizada
-("Other"), e não como "MIT".
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
