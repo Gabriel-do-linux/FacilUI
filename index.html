@@ -157,6 +157,13 @@ CleanWindow("fundo.png");     /* imagem cobrindo a janela */
 Button("Jogar", 40, 100, 220, 60, "0x2563eb");   /* fundo de cor */
 Button("Jogar", 40, 100, 220, 60, "botao.png");  /* fundo de imagem */</pre>
 <p>Terminou em <code>.png</code> é imagem. Qualquer outra coisa é cor.</p>
+<p>Onde ela procura a imagem: primeiro no caminho que você passou
+(pasta atual se for só o nome), depois na pasta do programa e em
+<code>/usr/share/facil</code> — por isso <code>"icone.png"</code> dos
+exemplos acha sozinho. Caminho completo funciona, e
+<code>"~/icone.png"</code> e <code>"$HOME/icone.png"</code> também:
+a biblioteca expande. Se não achar, ela avisa uma vez no terminal
+qual caminho tentou, em vez de sumir em silêncio.</p>
 
 <h2 id="janela">Janela</h2>
 
