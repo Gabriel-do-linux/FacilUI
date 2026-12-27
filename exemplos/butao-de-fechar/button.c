@@ -13,8 +13,9 @@ int main(){
  OpenWindow(name,y,x,fps);
  while(WindowOpen()){ //loop principal que atualiza a tela
   CleanWindow(preto); //limpa a tela com a cor ou imagem
-<coisa mas segue a mesma regra se vc mudar os valores vc vai entender
+  if(Button(button_name, 350,300,244,40,vermelho)){break;} //sim e muita coisa mas segue a mesma regra se vc mudar os valores vc vai entender
   ShowWindow(); //chama e atualiza a tela
   }
  CloseWindow(); // fecha a tela se o loop terminar
 return 0;
+}
