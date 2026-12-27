@@ -1,4 +1,3 @@
-  GNU nano 8.4                         test.c                                   
 #include <stdio.h>
 #include <facil.h>
 
